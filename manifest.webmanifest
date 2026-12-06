@@ -1,9 +1,0 @@
-{
-  "name": "Maya AI \u2014 Your Companion",
-  "short_name": "Maya AI",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#0b0d20",
-  "theme_color": "#11132d",
-  "icons": []
-}
