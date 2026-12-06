@@ -5,11 +5,11 @@ export default async function handler(req, res) {
     });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.OPENROUTER_API_KEY;
 
   if (!apiKey) {
     return res.status(500).json({
-      error: "Gemini API key is missing."
+      error: "OpenRouter API key is missing."
     });
   }
 
@@ -23,29 +23,29 @@ export default async function handler(req, res) {
     }
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" +
-      encodeURIComponent(apiKey),
+      "https://openrouter.ai/api/v1/chat/completions",
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "X-OpenRouter-Title": "Maya AI"
         },
         body: JSON.stringify({
-          system_instruction: {
-            parts: [{
-              text: "You are Maya, a friendly, intelligent and caring AI companion. Reply naturally. If the user speaks Bengali, reply in Bengali. Be helpful and supportive."
-            }]
-          },
-          contents: [{
-            role: "user",
-            parts: [{
-              text: message.trim()
-            }]
-          }],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 1000
-          }
+          model: "openrouter/free",
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are Maya, a friendly, intelligent AI companion. Reply in Bengali when the user speaks Bengali. Be helpful, caring and respectful."
+            },
+            {
+              role: "user",
+              content: message.trim()
+            }
+          ],
+          temperature: 0.7,
+          max_tokens: 1000
         })
       }
     );
@@ -53,15 +53,17 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("Gemini error:", data);
+      console.error("OpenRouter error:", data);
+
       return res.status(502).json({
-        error: data?.error?.message || "Gemini request failed."
+        error:
+          data?.error?.message ||
+          "OpenRouter request failed."
       });
     }
 
-    const reply = data?.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("");
+    const reply =
+      data?.choices?.[0]?.message?.content;
 
     if (!reply) {
       return res.status(502).json({
@@ -72,10 +74,10 @@ export default async function handler(req, res) {
     return res.status(200).json({ reply });
 
   } catch (error) {
-    console.error(error);
+    console.error("Maya error:", error);
 
     return res.status(500).json({
-      error: "Server error. Please try again."
+      error: "AI server error."
     });
   }
-}
+  }
