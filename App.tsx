@@ -3,7 +3,8 @@ import { useState } from "react";
 import {
   Home, ScanLine, Mic, BookHeart, MessageCircle,
   Send, Heart, Music2, BookOpen, Pencil,
-  CloudSun, CalendarDays, ImagePlus, ArrowUp
+  CloudSun, CalendarDays, ImagePlus, ArrowUp,
+  Menu, X
 } from "lucide-react";
 
 type Tab =
@@ -12,6 +13,7 @@ type Tab =
 
 export default function App() {
   const [tab, S] = useState<Tab>("Home");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [msg, M] = useState("");
   const [chat, C] = useState<string[]>([
     "Maya: Hey! I'm Maya. What's on your mind today?"
@@ -29,6 +31,21 @@ export default function App() {
     ["Memories", BookHeart],
     ["Chat", MessageCircle]
   ] as const;
+
+  const menuItems = [
+    { name: "Home", icon: Home },
+    { name: "Chat", icon: MessageCircle },
+    { name: "Scan", icon: ScanLine },
+    { name: "Voice", icon: Mic },
+    { name: "Memories", icon: BookHeart },
+    { name: "Journal", icon: Pencil },
+    { name: "Mood", icon: Heart }
+  ] as const;
+
+  function openTab(name: Tab) {
+    S(name);
+    setMenuOpen(false);
+  }
 
   async function send() {
     const text = msg.trim();
@@ -62,10 +79,7 @@ export default function App() {
         throw new Error("AI returned an empty response");
       }
 
-      C(prev => [
-        ...prev,
-        "Maya: " + data.reply
-      ]);
+      C(prev => [...prev, "Maya: " + data.reply]);
 
     } catch (error) {
       const message =
@@ -94,7 +108,7 @@ export default function App() {
           <button
             key={n}
             className={tab === n ? "active" : ""}
-            onClick={() => S(n)}
+            onClick={() => openTab(n)}
           >
             <Icon size={18} />
             {n}
@@ -102,11 +116,11 @@ export default function App() {
         ))}
 
         <div className="bottom">
-          <button onClick={() => S("Journal")}>
+          <button onClick={() => openTab("Journal")}>
             <Pencil /> Journal
           </button>
 
-          <button onClick={() => S("Mood")}>
+          <button onClick={() => openTab("Mood")}>
             <Heart /> Mood
           </button>
 
@@ -118,14 +132,67 @@ export default function App() {
         <header>
           <b>✦ Maya AI</b>
           <span>Your personal companion</span>
+
           <button
-            onClick={() =>
-              S(tab === "Home" ? "Chat" : "Home")
-            }
+            className="menu-toggle"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Open menu"
           >
-            ☰
+            {menuOpen ? <X /> : <Menu />}
           </button>
         </header>
+
+        {menuOpen && (
+          <div
+            className="menu-backdrop"
+            onClick={() => setMenuOpen(false)}
+          >
+            <div
+              className="menu-panel"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="menu-heading">
+                <b>✦ Maya AI Menu</b>
+                <button
+                  className="menu-close"
+                  onClick={() => setMenuOpen(false)}
+                  aria-label="Close menu"
+                >
+                  <X />
+                </button>
+              </div>
+
+              <p className="menu-subtitle">
+                Your personal spaces
+              </p>
+
+              {menuItems.map(({ name, icon: Icon }) => (
+                <button
+                  key={name}
+                  className={
+                    "menu-item " +
+                    (tab === name ? "selected" : "")
+                  }
+                  onClick={() => openTab(name)}
+                >
+                  <Icon size={19} />
+                  <span>
+                    {name === "Chat" ? "AI Chat" :
+                     name === "Scan" ? "AI Scan" :
+                     name === "Voice" ? "Voice Assistant" :
+                     name === "Journal" ? "My Journal" :
+                     name === "Mood" ? "Mood Tracker" :
+                     name}
+                  </span>
+                </button>
+              ))}
+
+              <div className="menu-footer">
+                Maya AI · Your thoughtful companion 💜
+              </div>
+            </div>
+          </div>
+        )}
 
         {tab === "Home" && (
           <section>
@@ -159,7 +226,7 @@ export default function App() {
 
                 <button
                   className="primary"
-                  onClick={() => S("Chat")}
+                  onClick={() => openTab("Chat")}
                 >
                   Start a conversation
                   <ArrowUp size={16} />
@@ -192,7 +259,7 @@ export default function App() {
                 <small>Learn something new</small>
               </button>
 
-              <button onClick={() => S("Journal")}>
+              <button onClick={() => openTab("Journal")}>
                 <Pencil />
                 My journal
                 <small>Put thoughts into words</small>
@@ -220,7 +287,7 @@ export default function App() {
                 </small>
               </div>
 
-              <button onClick={() => S("Mood")}>
+              <button onClick={() => openTab("Mood")}>
                 <Heart />
                 {mood}
                 <small>Your mood · Check in</small>
@@ -305,7 +372,7 @@ export default function App() {
                 }
               />
 
-              {img && <img src={img} />}
+              {img && <img src={img} alt="Selected image" />}
             </label>
 
             <p>
@@ -340,7 +407,7 @@ export default function App() {
 
                 r.onresult = (e: any) => {
                   M(e.results[0][0].transcript);
-                  S("Chat");
+                  openTab("Chat");
                 };
 
                 r.start();
@@ -424,7 +491,6 @@ export default function App() {
         <footer>
           Maya AI · A thoughtful space, just for you
         </footer>
-
       </main>
 
       <nav>
@@ -432,7 +498,7 @@ export default function App() {
           <button
             key={n}
             className={tab === n ? "active" : ""}
-            onClick={() => S(n)}
+            onClick={() => openTab(n)}
           >
             <Icon size={19} />
             <small>{n}</small>
