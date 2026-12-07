@@ -1,5 +1,4 @@
-
-import { initializeApp, getApps, getApp } from "firebase/app";
+import { initializeApp } from "firebase/app";
 
 import {
   getAuth,
@@ -9,7 +8,7 @@ import {
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBFkGzGbbJ2QAp_MVrNrb1lq-KJ47kY7Fc",
+  apiKey: "আপনার আগের Firebase API KEY",
   authDomain: "project-b11d36b7-67b1-4577-8fc.firebaseapp.com",
   projectId: "project-b11d36b7-67b1-4577-8fc",
   storageBucket: "project-b11d36b7-67b1-4577-8fc.firebasestorage.app",
@@ -18,11 +17,10 @@ const firebaseConfig = {
   measurementId: "G-Q2KJ156M1R"
 };
 
-const app = getApps().length
-  ? getApp()
-  : initializeApp(firebaseConfig);
+const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
+
 export const db = getFirestore(app);
 
 export const googleProvider = new GoogleAuthProvider();
