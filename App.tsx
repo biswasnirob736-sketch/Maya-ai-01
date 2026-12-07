@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import {
   Home, ScanLine, Mic, BookHeart, MessageCircle,
@@ -14,19 +15,33 @@ type Tab =
 export default function App() {
   const [tab, S] = useState<Tab>("Home");
   const [menuOpen, setMenuOpen] = useState(false);
+
   const [msg, M] = useState("");
   const [chat, C] = useState<string[]>([
     "Maya: Hey! I'm Maya. What's on your mind today?"
   ]);
   const [loading, L] = useState(false);
+
   const [journal, J] = useState("");
   const [entries, E] = useState<string[]>([]);
   const [mood, D] = useState("Happy");
   const [img, I] = useState("");
-  const [name, setName] = useState("Ritik");
-  const [bio, setBio] = useState("Maya AI user");
-  const [avatar, setAvatar] = useState("");
-  const [dark, setDark] = useState(true);
+
+  const [name, setName] = useState(
+    () => localStorage.getItem("maya_name") || "Ritik"
+  );
+
+  const [bio, setBio] = useState(
+    () => localStorage.getItem("maya_bio") || "Maya AI user"
+  );
+
+  const [avatar, setAvatar] = useState(
+    () => localStorage.getItem("maya_avatar") || ""
+  );
+
+  const [dark, setDark] = useState(
+    () => localStorage.getItem("maya_theme") !== "light"
+  );
 
   const menuItems = [
     { name: "Home", icon: Home },
@@ -53,8 +68,48 @@ export default function App() {
     setMenuOpen(false);
   }
 
+  function saveProfile() {
+    try {
+      localStorage.setItem("maya_name", name);
+      localStorage.setItem("maya_bio", bio);
+      localStorage.setItem("maya_avatar", avatar);
+      alert("Profile saved successfully! 💜");
+    } catch {
+      alert("Storage is full. Please choose a smaller photo.");
+    }
+  }
+
+  function changePhoto(file?: File) {
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Please choose an image.");
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      alert("Please choose a photo smaller than 2 MB.");
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setAvatar(reader.result);
+      }
+    };
+
+    reader.onerror = () => {
+      alert("Could not load the selected photo.");
+    };
+
+    reader.readAsDataURL(file);
+  }
+
   async function send() {
     const text = msg.trim();
+
     if (!text || loading) return;
 
     C(prev => [...prev, "You: " + text]);
@@ -64,14 +119,20 @@ export default function App() {
     try {
       const response = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text })
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          message: text
+        })
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "AI connection failed");
+        throw new Error(
+          data.error || "AI connection failed"
+        );
       }
 
       if (!data.reply) {
@@ -79,15 +140,18 @@ export default function App() {
       }
 
       C(prev => [...prev, "Maya: " + data.reply]);
+
     } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : "Something went wrong";
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong";
 
       C(prev => [
         ...prev,
-        "Maya: সংযোগে সমস্যা হয়েছে। " + message
+        "Maya: দুঃখিত, সংযোগে সমস্যা হয়েছে। " + message
       ]);
+
     } finally {
       L(false);
     }
@@ -97,7 +161,9 @@ export default function App() {
     <div className={`app ${dark ? "maya-dark" : "maya-light"}`}>
 
       <aside>
-        <div className="logo">✦ maya<span>ai</span></div>
+        <div className="logo">
+          ✦ maya<span>ai</span>
+        </div>
 
         {nav.map(([n, Icon]) => (
           <button
@@ -105,7 +171,8 @@ export default function App() {
             className={tab === n ? "active" : ""}
             onClick={() => openTab(n)}
           >
-            <Icon size={18} /> {n}
+            <Icon size={18} />
+            {n}
           </button>
         ))}
 
@@ -113,17 +180,21 @@ export default function App() {
           <button onClick={() => openTab("Journal")}>
             <Pencil /> Journal
           </button>
+
           <button onClick={() => openTab("Mood")}>
             <Heart /> Mood
           </button>
+
           <small>{name} · Free plan</small>
         </div>
       </aside>
 
       <main>
+
         <header>
           <b>✦ Maya AI</b>
           <span>Your personal companion</span>
+
           <button
             className="menu-toggle"
             onClick={() => setMenuOpen(!menuOpen)}
@@ -143,6 +214,7 @@ export default function App() {
             >
               <div className="menu-heading">
                 <b>✦ Maya AI Menu</b>
+
                 <button
                   className="menu-close"
                   onClick={() => setMenuOpen(false)}
@@ -158,10 +230,13 @@ export default function App() {
               {menuItems.map(({ name: item, icon: Icon }) => (
                 <button
                   key={item}
-                  className={`menu-item ${tab === item ? "selected" : ""}`}
+                  className={
+                    `menu-item ${tab === item ? "selected" : ""}`
+                  }
                   onClick={() => openTab(item)}
                 >
                   <Icon size={19} />
+
                   <span>
                     {item === "Chat" ? "AI Chat" :
                      item === "Scan" ? "AI Scan" :
@@ -182,48 +257,97 @@ export default function App() {
 
         {tab === "Home" && (
           <section>
-            <small className="eyebrow">YOUR PERSONAL COMPANION</small>
-            <h1>Good evening, <em>{name}</em></h1>
-            <p>A little space just for you. How are you feeling today?</p>
+            <small className="eyebrow">
+              YOUR PERSONAL COMPANION
+            </small>
+
+            <h1>
+              Good evening, <em>{name}</em>
+            </h1>
+
+            <p>
+              A little space just for you.
+              How are you feeling today?
+            </p>
 
             <div className="hero">
               <div>
                 <small>● MAYA IS HERE</small>
-                <h2>Every day is better<br />with a little <em>connection.</em></h2>
-                <p>Talk, reflect, dream — I'm right here with you.</p>
-                <button className="primary" onClick={() => openTab("Chat")}>
-                  Start a conversation <ArrowUp size={16} />
+
+                <h2>
+                  Every day is better
+                  <br />
+                  with a little <em>connection.</em>
+                </h2>
+
+                <p>
+                  Talk, reflect, dream —
+                  I'm right here with you.
+                </p>
+
+                <button
+                  className="primary"
+                  onClick={() => openTab("Chat")}
+                >
+                  Start a conversation
+                  <ArrowUp size={16} />
                 </button>
               </div>
+
               <div className="avatar">M</div>
             </div>
 
             <h3>Your quick spaces</h3>
+
             <div className="cards">
-              <button onClick={() => alert("Music corner coming soon")}>
-                <Music2 /> Music corner
+              <button
+                onClick={() => alert("Music corner coming soon")}
+              >
+                <Music2 />
+                Music corner
                 <small>A song for your mood</small>
               </button>
-              <button onClick={() => alert("Study buddy coming soon")}>
-                <BookOpen /> Study buddy
+
+              <button
+                onClick={() => alert("Study buddy coming soon")}
+              >
+                <BookOpen />
+                Study buddy
                 <small>Learn something new</small>
               </button>
+
               <button onClick={() => openTab("Journal")}>
-                <Pencil /> My journal
+                <Pencil />
+                My journal
                 <small>Put thoughts into words</small>
               </button>
             </div>
 
             <div className="cards widgets">
-              <div><CloudSun />28°<small>Sample weather · Clear skies</small></div>
               <div>
-                <CalendarDays />{new Date().getDate()}
-                <small>{new Date().toLocaleDateString(undefined, {
-                  month: "long", weekday: "long"
-                })}</small>
+                <CloudSun />
+                28°
+                <small>Sample weather · Clear skies</small>
               </div>
+
+              <div>
+                <CalendarDays />
+                {new Date().getDate()}
+                <small>
+                  {new Date().toLocaleDateString(
+                    undefined,
+                    {
+                      month: "long",
+                      weekday: "long"
+                    }
+                  )}
+                </small>
+              </div>
+
               <button onClick={() => openTab("Mood")}>
-                <Heart />{mood}<small>Your mood · Check in</small>
+                <Heart />
+                {mood}
+                <small>Your mood · Check in</small>
               </button>
             </div>
           </section>
@@ -231,72 +355,121 @@ export default function App() {
 
         {tab === "Chat" && (
           <section className="feature">
-            <h1>Let's <em>talk</em></h1>
+            <h1>
+              Let's <em>talk</em>
+            </h1>
+
             <div className="chat">
               {chat.map((x, i) => (
-                <p key={i} className={x.startsWith("You:") ? "you" : ""}>
+                <p
+                  key={i}
+                  className={x.startsWith("You:") ? "you" : ""}
+                >
                   {x}
                 </p>
               ))}
-              {loading && <p>Maya: Thinking... 💜</p>}
+
+              {loading && (
+                <p>Maya: Thinking... 💜</p>
+              )}
             </div>
+
             <div className="composer">
               <input
                 value={msg}
                 onChange={e => M(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && send()}
+                onKeyDown={e =>
+                  e.key === "Enter" && send()
+                }
                 placeholder="Message Maya..."
                 disabled={loading}
               />
-              <button onClick={send} disabled={loading || !msg.trim()}>
+
+              <button
+                onClick={send}
+                disabled={loading || !msg.trim()}
+              >
                 <Send />
               </button>
             </div>
-            <small>{loading ? "Maya is thinking..." : "Maya AI · Live connection"}</small>
+
+            <small>
+              {loading
+                ? "Maya is thinking..."
+                : "Maya AI · Live connection"}
+            </small>
           </section>
         )}
 
         {tab === "Scan" && (
           <section className="feature">
-            <h1>AI <em>Scan</em></h1>
+            <h1>
+              AI <em>Scan</em>
+            </h1>
+
             <p>Choose a picture to preview it.</p>
+
             <label className="upload">
               <ImagePlus />
               <b>Choose an image</b>
+
               <input
                 type="file"
                 accept="image/*"
-                onChange={e => I(
-                  e.target.files?.[0]
-                    ? URL.createObjectURL(e.target.files[0])
-                    : ""
-                )}
+                onChange={e =>
+                  I(
+                    e.target.files?.[0]
+                      ? URL.createObjectURL(
+                          e.target.files[0]
+                        )
+                      : ""
+                  )
+                }
               />
-              {img && <img src={img} alt="Selected image" />}
+
+              {img && (
+                <img src={img} alt="Selected image" />
+              )}
             </label>
-            <p>Image analysis requires an AI vision service.</p>
+
+            <p>
+              Image analysis requires an AI vision service.
+            </p>
           </section>
         )}
 
         {tab === "Voice" && (
           <section className="feature">
-            <h1>Talk to <em>Maya</em></h1>
+            <h1>
+              Talk to <em>Maya</em>
+            </h1>
+
             <div className="orb">M</div>
+
             <p>Voice input</p>
-            <button className="primary" onClick={() => {
-              const R = (window as any).webkitSpeechRecognition;
-              if (!R) {
-                alert("Use Chrome for speech input.");
-                return;
-              }
-              const r = new R();
-              r.lang = "bn-BD";
-              r.onresult = (e: any) => {
-                M(e.results[0][0].transcript);
-                openTab("Chat");
-              };
-              r.start();
-            }}>
+
+            <button
+              className="primary"
+              onClick={() => {
+                const R = (window as any)
+                  .webkitSpeechRecognition;
+
+                if (!R) {
+                  alert("Use Chrome for speech input.");
+                  return;
+                }
+
+                const r = new R();
+                r.lang = "bn-BD";
+
+                r.onresult = (e: any) => {
+                  M(e.results[0][0].transcript);
+                  openTab("Chat");
+                };
+
+                r.start();
+              }}
+            >
               <Mic /> Start voice input
             </button>
           </section>
@@ -304,29 +477,45 @@ export default function App() {
 
         {tab === "Journal" && (
           <section className="feature">
-            <h1>My <em>journal</em></h1>
+            <h1>
+              My <em>journal</em>
+            </h1>
+
             <textarea
               value={journal}
               onChange={e => J(e.target.value)}
               placeholder="What's on your mind today?"
             />
-            <button className="primary" onClick={() => {
-              if (journal.trim()) {
-                E(prev => [journal, ...prev]);
-                J("");
-              }
-            }}>
+
+            <button
+              className="primary"
+              onClick={() => {
+                if (journal.trim()) {
+                  E(prev => [journal, ...prev]);
+                  J("");
+                }
+              }}
+            >
               Save entry
             </button>
-            {entries.map((x, i) => <article key={i}>{x}</article>)}
+
+            {entries.map((x, i) => (
+              <article key={i}>{x}</article>
+            ))}
           </section>
         )}
 
         {tab === "Mood" && (
           <section className="feature">
-            <h1>How are you <em>feeling?</em></h1>
+            <h1>
+              How are you <em>feeling?</em>
+            </h1>
+
             <div className="moods">
-              {["Happy", "Calm", "Loved", "Okay", "Tired", "Sad"].map(x => (
+              {[
+                "Happy", "Calm", "Loved",
+                "Okay", "Tired", "Sad"
+              ].map(x => (
                 <button
                   key={x}
                   className={mood === x ? "chosen" : ""}
@@ -336,40 +525,56 @@ export default function App() {
                 </button>
               ))}
             </div>
+
             <p>Your mood: {mood}</p>
           </section>
         )}
 
         {tab === "Memories" && (
           <section className="feature">
-            <h1>Your <em>memories</em></h1>
-            <p>Cloud-synced memories require secure account and database setup.</p>
+            <h1>
+              Your <em>memories</em>
+            </h1>
+
+            <p>
+              Cloud-synced memories require
+              secure account and database setup.
+            </p>
           </section>
         )}
 
         {tab === "Profile" && (
           <section className="feature profile-page">
-            <h1>My <em>Profile</em></h1>
+
+            <h1>
+              My <em>Profile</em>
+            </h1>
 
             <div className="profile-avatar">
-              {avatar
-                ? <img src={avatar} alt="Profile" />
-                : <UserCircle size={76} />}
+              {avatar ? (
+                <img src={avatar} alt="Profile" />
+              ) : (
+                <UserCircle size={76} />
+              )}
             </div>
 
             <label className="primary profile-upload">
-              <Camera size={18} /> Change profile photo
+              <Camera size={18} />
+              Change profile photo
+
               <input
                 type="file"
                 accept="image/*"
-                onChange={e => {
-                  const file = e.target.files?.[0];
-                  if (file) setAvatar(URL.createObjectURL(file));
-                }}
+                onChange={e =>
+                  changePhoto(e.target.files?.[0])
+                }
               />
             </label>
 
-            <label className="field-label">Your name</label>
+            <label className="field-label">
+              Your name
+            </label>
+
             <input
               className="profile-input"
               value={name}
@@ -377,7 +582,10 @@ export default function App() {
               placeholder="Enter your name"
             />
 
-            <label className="field-label">About you</label>
+            <label className="field-label">
+              About you
+            </label>
+
             <textarea
               value={bio}
               onChange={e => setBio(e.target.value)}
@@ -387,35 +595,62 @@ export default function App() {
             <p className="profile-preview">
               Welcome, {name || "Maya AI user"} 💜
             </p>
+
+            <button
+              className="primary save-profile"
+              onClick={saveProfile}
+            >
+              <Heart size={18} />
+              Save Profile 💜
+            </button>
+
           </section>
         )}
 
         {tab === "Settings" && (
           <section className="feature settings-page">
-            <h1>App <em>Settings</em></h1>
+
+            <h1>
+              App <em>Settings</em>
+            </h1>
 
             <div className="setting-card">
               <div className="setting-icon">
                 {dark ? <Moon /> : <Sun />}
               </div>
+
               <div className="setting-info">
                 <b>Appearance</b>
-                <small>{dark ? "Dark theme" : "Light theme"}</small>
+                <small>
+                  {dark ? "Dark theme" : "Light theme"}
+                </small>
               </div>
+
               <button
                 className="setting-action"
-                onClick={() => setDark(!dark)}
+                onClick={() => {
+                  const next = !dark;
+                  setDark(next);
+                  localStorage.setItem(
+                    "maya_theme",
+                    next ? "dark" : "light"
+                  );
+                }}
               >
                 {dark ? "Light" : "Dark"}
               </button>
             </div>
 
             <div className="setting-card">
-              <div className="setting-icon"><UserCircle /></div>
+              <div className="setting-icon">
+                <UserCircle />
+              </div>
+
               <div className="setting-info">
                 <b>Profile</b>
                 <small>Manage your personal details</small>
               </div>
+
               <button
                 className="setting-action"
                 onClick={() => openTab("Profile")}
@@ -425,16 +660,24 @@ export default function App() {
             </div>
 
             <div className="setting-card">
-              <div className="setting-icon"><MessageCircle /></div>
+              <div className="setting-icon">
+                <MessageCircle />
+              </div>
+
               <div className="setting-info">
                 <b>Chat history</b>
                 <small>Clear messages from this session</small>
               </div>
+
               <button
                 className="setting-action danger"
                 onClick={() => {
-                  if (window.confirm("Clear all chat messages?")) {
-                    C(["Maya: Hello! I'm Maya. How can I help you?"]);
+                  if (
+                    window.confirm("Clear all chat messages?")
+                  ) {
+                    C([
+                      "Maya: Hello! I'm Maya. How can I help you?"
+                    ]);
                   }
                 }}
               >
@@ -443,14 +686,16 @@ export default function App() {
             </div>
 
             <p className="settings-note">
-              Maya AI Settings · More options will be added later.
+              Maya AI Settings · More options coming soon.
             </p>
+
           </section>
         )}
 
         <footer>
           Maya AI · A thoughtful space, just for you
         </footer>
+
       </main>
 
       <nav>
@@ -465,6 +710,7 @@ export default function App() {
           </button>
         ))}
       </nav>
+
     </div>
   );
-    }
+}
