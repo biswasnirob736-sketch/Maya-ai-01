@@ -8,7 +8,7 @@ import {
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "আপনার আগের Firebase API KEY",
+  apiKey: "AIzaSyBFkGzGbbJ2QAp_MVrNrb1lq-KJ47kY7Fc",,
   authDomain: "project-b11d36b7-67b1-4577-8fc.firebaseapp.com",
   projectId: "project-b11d36b7-67b1-4577-8fc",
   storageBucket: "project-b11d36b7-67b1-4577-8fc.firebasestorage.app",
