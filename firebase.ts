@@ -1,9 +1,12 @@
 
-import { initializeApp } from "firebase/app";
+import { initializeApp, getApps, getApp } from "firebase/app";
+
 import {
   getAuth,
   GoogleAuthProvider
 } from "firebase/auth";
+
+import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBFkGzGbbJ2QAp_MVrNrb1lq-KJ47kY7Fc",
@@ -15,9 +18,12 @@ const firebaseConfig = {
   measurementId: "G-Q2KJ156M1R"
 };
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length
+  ? getApp()
+  : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
+export const db = getFirestore(app);
 
 export const googleProvider = new GoogleAuthProvider();
 
